@@ -1,1 +1,1577 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>HASANXVOID — USA NIGHTMARE</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #030305; color: #f2f2f2; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; touch-action: none; }
+  #gameCanvas { display: block; width: 100vw; height: 100vh; }
+
+  /* Cinematic VHS / Horror Overlays */
+  #vignette {
+    position: fixed; inset: 0; pointer-events: none; z-index: 5;
+    background: radial-gradient(circle at center, transparent 42%, rgba(0,0,0,0.86) 100%);
+  }
+  #dangerPulse {
+    position: fixed; inset: 0; pointer-events: none; z-index: 6; opacity: 0;
+    background: radial-gradient(circle at center, transparent 35%, rgba(185, 0, 15, 0.72) 100%);
+    transition: opacity 0.12s ease;
+  }
+  #scanlines {
+    position: fixed; inset: 0; pointer-events: none; z-index: 7; opacity: 0.14;
+    background: repeating-linear-gradient(to bottom, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 2px, transparent 4px);
+  }
+  #flashOverlay {
+    position: fixed; inset: 0; pointer-events: none; z-index: 25; background: #fff; opacity: 0;
+  }
+
+  /* Main Menu */
+  #menuScreen {
+    position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; padding: 18px;
+    background: radial-gradient(circle at 50% 25%, #1c0508 0%, #060609 62%, #000 100%);
+    overflow-y: auto;
+  }
+  .brandTag {
+    font-size: 11px; letter-spacing: 5px; color: #ff2e44; text-transform: uppercase;
+    margin-bottom: 6px; font-weight: 700; text-shadow: 0 0 12px rgba(255,46,68,0.6);
+  }
+  .gameTitle {
+    font-size: clamp(28px, 6vw, 52px); font-weight: 900; letter-spacing: 4px;
+    text-align: center; color: #fff; text-shadow: 0 0 24px rgba(220,0,30,0.75);
+    margin-bottom: 4px;
+  }
+  .subTitle {
+    font-size: 12px; color: #a8a8b5; letter-spacing: 2px; margin-bottom: 18px; text-align: center;
+  }
+  .epGrid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px; width: 100%; max-width: 960px; margin-bottom: 16px;
+  }
+  .epCard {
+    background: linear-gradient(160deg, rgba(28,12,16,0.92), rgba(10,10,14,0.96));
+    border: 1px solid rgba(255,50,70,0.32); border-radius: 12px; padding: 14px;
+    cursor: pointer; transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    display: flex; flex-direction: column; gap: 6px; text-align: left;
+  }
+  .epCard:hover, .epCard:active {
+    transform: translateY(-3px); border-color: #ff2e44;
+    box-shadow: 0 0 22px rgba(255,30,60,0.38);
+  }
+  .epBadge {
+    display: inline-block; width: fit-content; font-size: 10px; font-weight: 800;
+    letter-spacing: 1.5px; padding: 3px 8px; border-radius: 4px;
+    background: rgba(255,30,60,0.2); color: #ff596b; border: 1px solid rgba(255,60,80,0.4);
+  }
+  .epCard h3 { font-size: 16px; color: #fff; letter-spacing: 0.5px; }
+  .epCard p { font-size: 12px; color: #b6b6c4; line-height: 1.4; }
+  .epMeta { font-size: 11px; color: #ff8a96; margin-top: auto; padding-top: 4px; font-weight: 600; }
+
+  .controlsHint {
+    font-size: 11px; color: #8c8c9c; text-align: center; max-width: 720px; line-height: 1.5;
+    border-top: 1px solid rgba(255,255,255,0.08); padding-top: 10px;
+  }
+
+  /* In-Game HUD (Minimal & Clean) */
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 15; display: none; }
+  #topBar {
+    position: absolute; top: 12px; left: 14px; right: 14px;
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+  }
+  .hudBox {
+    background: rgba(6,6,10,0.68); border: 1px solid rgba(255,255,255,0.12);
+    backdrop-filter: blur(6px); border-radius: 8px; padding: 8px 12px;
+  }
+  #objTitle { font-size: 10px; letter-spacing: 2px; color: #ff4757; font-weight: 800; text-transform: uppercase; }
+  #objText { font-size: 13px; color: #f5f5f5; font-weight: 600; margin-top: 2px; }
+  #camRec {
+    display: flex; align-items: center; gap: 7px; font-family: monospace; font-size: 12px; color: #e2e2e8;
+  }
+  .recDot {
+    width: 8px; height: 8px; border-radius: 50%; background: #ff2035;
+    box-shadow: 0 0 8px #ff2035; animation: blink 1s infinite;
+  }
+  @keyframes blink { 0%,49%{opacity:1} 50%,100%{opacity:0.2} }
+
+  #barsWrap { display: flex; flex-direction: column; gap: 5px; margin-top: 6px; width: 130px; }
+  .barRow { display: flex; align-items: center; gap: 6px; font-size: 10px; color: #bbb; font-family: monospace; }
+  .barTrack { flex: 1; height: 5px; background: rgba(255,255,255,0.12); border-radius: 3px; overflow: hidden; }
+  .barFill { height: 100%; width: 100%; transition: width 0.1s linear; }
+  #staminaFill { background: #4cd137; }
+  #batteryFill { background: #fbc531; }
+
+  #menuBtn {
+    pointer-events: auto; background: rgba(15,15,22,0.75); border: 1px solid rgba(255,255,255,0.2);
+    color: #fff; font-size: 11px; font-weight: 700; letter-spacing: 1px;
+    padding: 7px 11px; border-radius: 7px; cursor: pointer;
+  }
+
+  #crosshair {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,0.55);
+    box-shadow: 0 0 6px rgba(0,0,0,0.9);
+  }
+  #subtitleBox {
+    position: absolute; bottom: 110px; left: 50%; transform: translateX(-50%);
+    max-width: 85vw; text-align: center; padding: 7px 14px; border-radius: 6px;
+    background: rgba(0,0,0,0.72); border-left: 3px solid #ff2e44;
+    font-size: 13px; color: #fff; font-weight: 600; opacity: 0; transition: opacity 0.25s ease;
+  }
+  #interactPrompt {
+    position: absolute; top: 58%; left: 50%; transform: translateX(-50%);
+    pointer-events: auto; background: rgba(255, 35, 60, 0.88); color: #fff;
+    padding: 8px 16px; border-radius: 20px; font-size: 12px; font-weight: 800;
+    letter-spacing: 1px; display: none; cursor: pointer; box-shadow: 0 0 18px rgba(255,35,60,0.6);
+  }
+
+  /* Mobile Touch Controls */
+  #mobileControls { position: fixed; inset: 0; pointer-events: none; z-index: 18; display: none; }
+  #joyZone {
+    position: absolute; bottom: 22px; left: 22px; width: 128px; height: 128px;
+    border-radius: 50%; background: rgba(255,255,255,0.06);
+    border: 1.5px solid rgba(255,255,255,0.22); pointer-events: auto;
+  }
+  #joyKnob {
+    position: absolute; left: 50%; top: 50%; width: 52px; height: 52px;
+    margin-left: -26px; margin-top: -26px; border-radius: 50%;
+    background: rgba(255,255,255,0.28); border: 1.5px solid rgba(255,255,255,0.65);
+  }
+  #actionCluster {
+    position: absolute; bottom: 22px; right: 18px; display: grid;
+    grid-template-columns: repeat(2, 58px); gap: 10px; pointer-events: auto;
+  }
+  .mBtn {
+    width: 58px; height: 58px; border-radius: 50%; background: rgba(12,12,18,0.68);
+    border: 1.5px solid rgba(255,255,255,0.28); color: #fff; font-size: 10px; font-weight: 800;
+    letter-spacing: 0.5px; display: flex; align-items: center; justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+  .mBtn.active { background: rgba(255, 35, 60, 0.72); border-color: #ff6b81; }
+
+  /* End / Jumpscare Result Screen */
+  #endScreen {
+    position: fixed; inset: 0; z-index: 40; display: none; flex-direction: column;
+    align-items: center; justify-content: center; padding: 20px; text-align: center;
+    background: rgba(5, 0, 2, 0.92); backdrop-filter: blur(6px);
+  }
+  #endTitle { font-size: clamp(32px, 7vw, 58px); font-weight: 900; letter-spacing: 5px; margin-bottom: 10px; }
+  #endDesc { font-size: 14px; color: #ccc; max-width: 440px; margin-bottom: 24px; line-height: 1.5; }
+  .endBtnRow { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  .btnPrimary {
+    padding: 12px 24px; border-radius: 8px; border: none; font-size: 13px; font-weight: 800;
+    letter-spacing: 1.5px; cursor: pointer; background: #e6192e; color: #fff;
+    box-shadow: 0 0 18px rgba(230,25,46,0.55);
+  }
+  .btnSecondary {
+    padding: 12px 24px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.25);
+    font-size: 13px; font-weight: 700; letter-spacing: 1px; cursor: pointer;
+    background: rgba(255,255,255,0.08); color: #fff;
+  }
+  .watermark {
+    position: fixed; bottom: 8px; left: 50%; transform: translateX(-50%);
+    font-size: 10px; letter-spacing: 3px; color: rgba(255,255,255,0.28); z-index: 20; pointer-events: none;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+<div id="vignette"></div>
+<div id="dangerPulse"></div>
+<div id="scanlines"></div>
+<div id="flashOverlay"></div>
+<div class="watermark">A HASANXVOID FILM • USA NIGHTMARE ENGINE</div>
+
+<!-- MAIN MENU -->
+<div id="menuScreen">
+  <div class="brandTag">HASANXVOID STUDIOS • CROSS-PLATFORM 3D HORROR</div>
+  <h1 class="gameTitle">USA NIGHTMARE</h1>
+  <div class="subTitle">SELECT A HORROR UNIVERSE — ZOOMED 3D GIRL OTS + BODYCAM MODE</div>
+
+  <div class="epGrid">
+    <div class="epCard" onclick="startEpisode('shop')">
+      <span class="epBadge">UNIVERSE 01 • MILES COUNTY</span>
+      <h3>Halloween Costume Shop</h3>
+      <p>Dimly lit US prop aisles & neon OPEN sign. <b>The Silent Mime</b> stalks without a word, honks his horn when spotted, locks the door to CLOSED, and hunts you.</p>
+      <div class="epMeta">Villain: Classic Mime (Terrifier Style)</div>
+    </div>
+
+    <div class="epCard" onclick="startEpisode('santa')">
+      <span class="epBadge">UNIVERSE 02 • SILENT NIGHT</span>
+      <h3>Highway Motel & Restroom</h3>
+      <p>Freezing blue fog, flickering Christmas lights, & blood-stained restroom tiles. <b>Bloody Santa</b> peeks around doors, cuts the lights, and charges with a chainsaw.</p>
+      <div class="epMeta">Villain: Bloody Santa (T3 Style)</div>
+    </div>
+
+    <div class="epCard" onclick="startEpisode('derry')">
+      <span class="epBadge">UNIVERSE 03 • DERRY, MAINE</span>
+      <h3>Rainy Street & Storm Drain</h3>
+      <p>Heavy USA rainstorm, wet asphalt, thunder, & a yellow paper boat near a dark gutter. Glowing yellow eyes lure you from the drain before <b>The Gutter Jester</b> lunges.</p>
+      <div class="epMeta">Villain: Gutter Jester (IT Style)</div>
+    </div>
+
+    <div class="epCard" onclick="startEpisode('crossover')">
+      <span class="epBadge">UNIVERSE 04 • NIGHTMARE</span>
+      <h3>USA Crossover Corridor</h3>
+      <p>Motel, Costume Shop, and Hospital corridors fused together. <b>All 3 Killers</b> stalk and ambush simultaneously. Survive, grab 4 Master Keys, and escape.</p>
+      <div class="epMeta">Villains: Mime + Bloody Santa + Jester</div>
+    </div>
+  </div>
+
+  <div class="controlsHint">
+    <b>PC:</b> Click Screen to Look • <b>WASD</b> Move • <b>SHIFT</b> Sprint • <b>E</b> Interact • <b>F</b> Flashlight • <b>V</b> Camera (3D Girl / Bodycam) • <b>Q</b> Peek<br>
+    <b>Mobile / Tablet:</b> Left Joystick • Drag Right Screen to Look • Minimal Right Buttons (LIGHT, RUN, CAM, PEEK)
+  </div>
+</div>
+
+<!-- HUD -->
+<div id="hud">
+  <div id="topBar">
+    <div class="hudBox">
+      <div id="objTitle">OBJECTIVE</div>
+      <div id="objText">Collect 0/3 Keys</div>
+      <div id="barsWrap">
+        <div class="barRow"><span>RUN</span><div class="barTrack"><div id="staminaFill" class="barFill"></div></div></div>
+        <div class="barRow"><span>BAT</span><div class="barTrack"><div id="batteryFill" class="barFill"></div></div></div>
+      </div>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <div class="hudBox" id="camRec"><span class="recDot"></span><span id="camLabel">OTS 3D • REC</span></div>
+      <button id="menuBtn" onclick="returnToMenu()">MENU</button>
+    </div>
+  </div>
+  <div id="crosshair"></div>
+  <div id="subtitleBox"></div>
+  <button id="interactPrompt" onclick="triggerInteract()">[E] COLLECT</button>
+</div>
+
+<!-- MOBILE CONTROLS -->
+<div id="mobileControls">
+  <div id="joyZone"><div id="joyKnob"></div></div>
+  <div id="actionCluster">
+    <button class="mBtn" id="btnLight">LIGHT</button>
+    <button class="mBtn" id="btnCam">CAM</button>
+    <button class="mBtn" id="btnPeek">PEEK</button>
+    <button class="mBtn" id="btnRun">RUN</button>
+  </div>
+</div>
+
+<!-- END SCREEN -->
+<div id="endScreen">
+  <div id="endTitle">YOU DIED</div>
+  <div id="endDesc">The entity caught you in the dark.</div>
+  <div class="endBtnRow">
+    <button class="btnPrimary" onclick="retryEpisode()">PLAY AGAIN</button>
+    <button class="btnSecondary" onclick="returnToMenu()">SWITCH UNIVERSE</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script>
+/* ============================================================================
+   HASANXVOID — USA NIGHTMARE 3D HORROR ENGINE (Three.js + Web Audio API)
+   Cross-Platform: Android / iOS / PC / GitHub Pages
+============================================================================ */
+
+// ---------- PROCEDURAL HORROR AUDIO ENGINE ----------
+class HorrorAudio {
+  constructor() { this.ctx = null; this.droneGain = null; this.rainGain = null; this.lastBeat = 0; this.lastStep = 0; }
+  init() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    this.ctx = new AC();
+
+    // Dark sub-bass horror ambient drone
+    const osc1 = this.ctx.createOscillator(), osc2 = this.ctx.createOscillator();
+    osc1.type = 'sawtooth'; osc1.frequency.value = 38;
+    osc2.type = 'triangle'; osc2.frequency.value = 40.5;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'lowpass'; filter.frequency.value = 110;
+    this.droneGain = this.ctx.createGain(); this.droneGain.gain.value = 0.16;
+    osc1.connect(filter); osc2.connect(filter); filter.connect(this.droneGain);
+    this.droneGain.connect(this.ctx.destination);
+    osc1.start(); osc2.start();
+
+    // Rain / static noise generator
+    const bufSize = this.ctx.sampleRate * 2;
+    const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = buf; noise.loop = true;
+    const rainFilter = this.ctx.createBiquadFilter();
+    rainFilter.type = 'bandpass'; rainFilter.frequency.value = 1200; rainFilter.Q.value = 0.6;
+    this.rainGain = this.ctx.createGain(); this.rainGain.gain.value = 0.0;
+    noise.connect(rainFilter); rainFilter.connect(this.rainGain); this.rainGain.connect(this.ctx.destination);
+    noise.start();
+  }
+  setRain(vol) {
+    if (!this.ctx || !this.rainGain) return;
+    this.rainGain.gain.setTargetAtTime(vol, this.ctx.currentTime, 0.2);
+  }
+  playFootstep(sprinting) {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const interval = sprinting ? 0.28 : 0.44;
+    if (now - this.lastStep < interval) return;
+    this.lastStep = now;
+    const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(95 + Math.random() * 25, now);
+    osc.frequency.exponentialRampToValueAtTime(32, now + 0.08);
+    g.gain.setValueAtTime(sprinting ? 0.14 : 0.07, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    osc.connect(g); g.connect(this.ctx.destination);
+    osc.start(now); osc.stop(now + 0.09);
+  }
+  playHeartbeat(intensity) {
+    if (!this.ctx || intensity <= 0.05) return;
+    const now = this.ctx.currentTime;
+    const gap = Math.max(0.32, 1.05 - intensity * 0.72);
+    if (now - this.lastBeat < gap) return;
+    this.lastBeat = now;
+    [0, 0.14].forEach((offset, idx) => {
+      const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(idx === 0 ? 58 : 48, now + offset);
+      osc.frequency.exponentialRampToValueAtTime(24, now + offset + 0.11);
+      g.gain.setValueAtTime(0.24 * intensity, now + offset);
+      g.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.12);
+      osc.connect(g); g.connect(this.ctx.destination);
+      osc.start(now + offset); osc.stop(now + offset + 0.12);
+    });
+  }
+  playHornTaunt() {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    [0, 0.22].forEach(off => {
+      const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(490, now + off);
+      osc.frequency.linearRampToValueAtTime(420, now + off + 0.14);
+      g.gain.setValueAtTime(0.18, now + off);
+      g.gain.exponentialRampToValueAtTime(0.001, now + off + 0.15);
+      osc.connect(g); g.connect(this.ctx.destination);
+      osc.start(now + off); osc.stop(now + off + 0.16);
+    });
+  }
+  playChainsawRev() {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(65, now);
+    osc.frequency.linearRampToValueAtTime(165, now + 0.28);
+    osc.frequency.linearRampToValueAtTime(95, now + 0.65);
+    g.gain.setValueAtTime(0.22, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
+    osc.connect(g); g.connect(this.ctx.destination);
+    osc.start(now); osc.stop(now + 0.72);
+  }
+  playCreepyGiggle() {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    [620, 540, 710, 480].forEach((freq, i) => {
+      const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now + i * 0.13);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.75, now + i * 0.13 + 0.11);
+      g.gain.setValueAtTime(0.13, now + i * 0.13);
+      g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.13 + 0.12);
+      osc.connect(g); g.connect(this.ctx.destination);
+      osc.start(now + i * 0.13); osc.stop(now + i * 0.13 + 0.12);
+    });
+  }
+  playThunder() {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(75, now);
+    osc.frequency.exponentialRampToValueAtTime(18, now + 1.2);
+    g.gain.setValueAtTime(0.32, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 1.25);
+    osc.connect(g); g.connect(this.ctx.destination);
+    osc.start(now); osc.stop(now + 1.26);
+  }
+  playPickup() {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.setValueAtTime(780, now + 0.08);
+    g.gain.setValueAtTime(0.16, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+    osc.connect(g); g.connect(this.ctx.destination);
+    osc.start(now); osc.stop(now + 0.26);
+  }
+  playJumpscare() {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    [130, 310, 690, 920].forEach(f => {
+      const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(f, now);
+      osc.frequency.linearRampToValueAtTime(f * 1.45, now + 0.35);
+      osc.frequency.linearRampToValueAtTime(f * 0.5, now + 1.2);
+      g.gain.setValueAtTime(0.24, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 1.3);
+      osc.connect(g); g.connect(this.ctx.destination);
+      osc.start(now); osc.stop(now + 1.32);
+    });
+  }
+}
+const audio = new HorrorAudio();
+
+// ---------- PROCEDURAL GRITTY USA HORROR TEXTURES ----------
+function createGrimeTexture(baseHex, lineHex, style = 'tile', repeat = 4) {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = baseHex;
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Grime / noise spots
+  for (let i = 0; i < 900; i++) {
+    const x = Math.random() * 256, y = Math.random() * 256, r = Math.random() * 6 + 1;
+    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(0,0,0,0.16)' : 'rgba(60,55,50,0.08)';
+    ctx.fillRect(x, y, r, r);
+  }
+  ctx.strokeStyle = lineHex;
+  ctx.lineWidth = 2;
+  if (style === 'tile') {
+    for (let i = 0; i <= 256; i += 32) {
+      ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 256); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(256, i); ctx.stroke();
+    }
+  } else if (style === 'checker') {
+    for (let y = 0; y < 256; y += 32) {
+      for (let x = 0; x < 256; x += 32) {
+        if (((x + y) / 32) % 2 === 0) {
+          ctx.fillStyle = lineHex; ctx.fillRect(x, y, 32, 32);
+        }
+      }
+    }
+  } else if (style === 'asphalt') {
+    ctx.fillStyle = 'rgba(210,170,40,0.55)';
+    ctx.fillRect(122, 16, 12, 90);
+    ctx.fillRect(122, 145, 12, 90);
+    // Wet puddle sheen
+    ctx.fillStyle = 'rgba(20,30,45,0.45)';
+    ctx.beginPath(); ctx.ellipse(70, 120, 42, 26, 0.2, 0, Math.PI * 2); ctx.fill();
+  }
+  // Subtle dark blood/rust drip stains
+  for (let i = 0; i < 6; i++) {
+    ctx.fillStyle = 'rgba(70, 5, 10, 0.35)';
+    const sx = Math.random() * 240, sy = Math.random() * 140;
+    ctx.fillRect(sx, sy, 3 + Math.random() * 5, 25 + Math.random() * 65);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeat, repeat);
+  return tex;
+}
+
+function createSignTexture(text, colorHex, bgHex = '#09090d') {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 96;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = bgHex; ctx.fillRect(0, 0, 256, 96);
+  ctx.strokeStyle = colorHex; ctx.lineWidth = 6; ctx.strokeRect(8, 8, 240, 80);
+  ctx.fillStyle = colorHex; ctx.font = 'bold 46px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.shadowColor = colorHex; ctx.shadowBlur = 18;
+  ctx.fillText(text, 128, 50);
+  return new THREE.CanvasTexture(c);
+}
+
+// ---------- THREE.JS CORE SETUP ----------
+const canvas = document.getElementById('gameCanvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.92;
+
+let scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 75);
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ---------- GAME STATE ----------
+const state = {
+  active: false,
+  episode: 'shop',
+  dead: false,
+  won: false,
+  jumpscareTimer: 0,
+  jumpscareKiller: null,
+  camMode: 'ots', // 'ots' (Zoomed 3D Girl) or 'fps' (Bodycam)
+  yaw: 0,
+  pitch: 0,
+  peekOffset: 0,
+  flashlightOn: true,
+  battery: 100,
+  stamina: 100,
+  sprinting: false,
+  collected: 0,
+  targetCount: 3,
+  exitUnlocked: false,
+  subtitleTimeout: null
+};
+
+const player = {
+  pos: new THREE.Vector3(0, 0, 14),
+  radius: 0.42,
+  mesh: null,
+  parts: {},
+  walkPhase: 0
+};
+
+let colliders = [];
+let collectibles = [];
+let killers = [];
+let flickerLights = [];
+let rainSystem = null;
+let neonSignMesh = null;
+let exitZone = null;
+let drainEyes = null;
+let flashlight = null;
+let flashAmbient = null;
+let lightningLight = null;
+let nearestInteract = null;
+
+// ---------- BUILD 3D GIRL PROTAGONIST (ZOOMED OTS) ----------
+function create3DGirl() {
+  const g = new THREE.Group();
+
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xe6b89c, roughness: 0.65 });
+  const jacketMat = new THREE.MeshStandardMaterial({ color: 0x262d38, roughness: 0.8 });
+  const jeansMat = new THREE.MeshStandardMaterial({ color: 0x1a2230, roughness: 0.85 });
+  const hairMat = new THREE.MeshStandardMaterial({ color: 0x1a120d, roughness: 0.7 });
+  const shoeMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.9 });
+
+  // Legs
+  const legGeo = new THREE.BoxGeometry(0.16, 0.72, 0.17);
+  const leftLeg = new THREE.Mesh(legGeo, jeansMat); leftLeg.position.set(-0.11, 0.36, 0);
+  const rightLeg = new THREE.Mesh(legGeo, jeansMat); rightLeg.position.set(0.11, 0.36, 0);
+  const leftShoe = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.11, 0.26), shoeMat); leftShoe.position.set(0, -0.34, -0.04); leftLeg.add(leftShoe);
+  const rightShoe = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.11, 0.26), shoeMat); rightShoe.position.set(0, -0.34, -0.04); rightLeg.add(rightShoe);
+
+  // Torso (Fitted horror survival jacket)
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.56, 0.22), jacketMat);
+  torso.position.set(0, 1.0, 0);
+  // Subtle collar detail
+  const collar = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 0.24), new THREE.MeshStandardMaterial({ color: 0x6b141e, roughness: 0.8 }));
+  collar.position.set(0, 0.27, 0); torso.add(collar);
+
+  // Head + Ponytail
+  const headGroup = new THREE.Group();
+  headGroup.position.set(0, 1.44, 0);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.145, 16, 16), skinMat);
+  const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.156, 16, 14, 0, Math.PI * 2, 0, Math.PI * 0.65), hairMat);
+  hairCap.rotation.x = -0.25;
+  const ponytail = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.36, 10), hairMat);
+  ponytail.position.set(0, -0.08, 0.17);
+  ponytail.rotation.x = 0.35;
+  headGroup.add(head, hairCap, ponytail);
+
+  // Arms (Right arm holds flashlight forward)
+  const armGeo = new THREE.BoxGeometry(0.11, 0.48, 0.11);
+  const leftArm = new THREE.Mesh(armGeo, jacketMat); leftArm.position.set(-0.25, 1.02, 0);
+  const rightArm = new THREE.Mesh(armGeo, jacketMat); rightArm.position.set(0.25, 1.08, -0.14);
+  rightArm.rotation.x = Math.PI * 0.42;
+
+  const torchBody = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.028, 0.024, 0.22, 10),
+    new THREE.MeshStandardMaterial({ color: 0x222226, metalness: 0.7, roughness: 0.3 })
+  );
+  torchBody.rotation.x = Math.PI / 2;
+  torchBody.position.set(0, -0.24, -0.05);
+  const torchLens = new THREE.Mesh(
+    new THREE.CircleGeometry(0.026, 10),
+    new THREE.MeshBasicMaterial({ color: 0xfff5d6 })
+  );
+  torchLens.position.set(0, 0.112, 0);
+  torchLens.rotation.x = -Math.PI / 2;
+  torchBody.add(torchLens);
+  rightArm.add(torchBody);
+
+  g.add(leftLeg, rightLeg, torso, headGroup, leftArm, rightArm);
+  player.parts = { leftLeg, rightLeg, torso, headGroup, ponytail, leftArm, rightArm };
+  return g;
+}
+
+// ---------- BUILD DISTINCT 3D HORROR VILLAIN MODELS ----------
+function createVillainMesh(type) {
+  const root = new THREE.Group();
+  const whiteFace = new THREE.MeshStandardMaterial({ color: 0xdedede, roughness: 0.45 });
+  const blackMat = new THREE.MeshStandardMaterial({ color: 0x0c0c0f, roughness: 0.7 });
+  const redMat = new THREE.MeshStandardMaterial({ color: 0x990c16, roughness: 0.6 });
+  const bloodMat = new THREE.MeshStandardMaterial({ color: 0x5c0309, roughness: 0.3, metalness: 0.2 });
+
+  // Torso & Limbs base
+  let bodyMat = blackMat;
+  if (type === 'santa') bodyMat = redMat;
+  if (type === 'jester') bodyMat = new THREE.MeshStandardMaterial({ color: 0x8f8e88, roughness: 0.85 });
+
+  const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.88, 0.22), type === 'mime' ? whiteFace : bodyMat);
+  leftLeg.position.set(-0.16, 0.44, 0);
+  const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.88, 0.22), bodyMat);
+  rightLeg.position.set(0.16, 0.44, 0);
+
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.78, 0.3), bodyMat);
+  torso.position.set(0, 1.24, 0);
+
+  // Split suit detail for Classic Mime (Art style)
+  if (type === 'mime') {
+    const leftHalf = new THREE.Mesh(new THREE.BoxGeometry(0.285, 0.785, 0.305), whiteFace);
+    leftHalf.position.set(-0.14, 0, 0);
+    torso.add(leftHalf);
+    // Pom-poms
+    [-0.18, 0.05, 0.24].forEach(y => {
+      const p = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), blackMat);
+      p.position.set(0, y, 0.16); torso.add(p);
+    });
+  } else if (type === 'santa') {
+    // White fur trim + blood splatters
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.12, 0.32), whiteFace);
+    trim.position.set(0, -0.35, 0); torso.add(trim);
+    const belt = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.1, 0.32), blackMat);
+    belt.position.set(0, -0.1, 0); torso.add(belt);
+    const blood = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.28, 0.31), bloodMat);
+    blood.position.set(0.08, 0.12, 0.01); torso.add(blood);
+  } else if (type === 'jester') {
+    // Ruffled Victorian collar + red pom-poms
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.1, 14), new THREE.MeshStandardMaterial({ color: 0xbdb9ad, roughness: 0.9 }));
+    collar.position.set(0, 0.38, 0); torso.add(collar);
+    [-0.12, 0.12].forEach(y => {
+      const p = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), redMat);
+      p.position.set(0, y, 0.16); torso.add(p);
+    });
+  }
+
+  // Creepy Head
+  const headGroup = new THREE.Group();
+  headGroup.position.set(0, 1.84, 0);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 18, 18), whiteFace);
+  head.scale.set(0.92, 1.14, 0.96);
+  headGroup.add(head);
+
+  // Dark Eye Sockets + Glowing Pinpoint Eyes
+  const eyeColor = type === 'jester' ? 0xffcc00 : 0xff1122;
+  [-0.075, 0.075].forEach(ex => {
+    const socket = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 10), blackMat);
+    socket.position.set(ex, 0.03, 0.175);
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 8), new THREE.MeshBasicMaterial({ color: eyeColor }));
+    pupil.position.set(ex, 0.03, 0.212);
+    headGroup.add(socket, pupil);
+  });
+
+  // Sinister Grin
+  const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.045, 0.04), type === 'jester' ? redMat : blackMat);
+  mouth.position.set(0, -0.09, 0.185);
+  headGroup.add(mouth);
+
+  // Iconic Headgear
+  if (type === 'mime') {
+    // Tiny angled top hat + black nose
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 8), blackMat);
+    nose.position.set(0, -0.01, 0.215); headGroup.add(nose);
+    const hat = new THREE.Group();
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.02, 12), blackMat);
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.14, 12), blackMat);
+    top.position.y = 0.07; hat.add(brim, top);
+    hat.position.set(0.09, 0.23, 0); hat.rotation.z = -0.32;
+    headGroup.add(hat);
+  } else if (type === 'santa') {
+    // Santa Hat + Bloody Beard + Dark Sunglasses
+    const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.42, 12), redMat);
+    hatCone.position.set(0, 0.33, -0.03); hatCone.rotation.x = -0.22;
+    const hatTrim = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.045, 8, 16), whiteFace);
+    hatTrim.rotation.x = Math.PI / 2; hatTrim.position.y = 0.16;
+    const pom = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), whiteFace);
+    pom.position.set(0, 0.52, -0.1);
+    const beard = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.26, 10), new THREE.MeshStandardMaterial({ color: 0xc2b2b2 }));
+    beard.rotation.x = Math.PI; beard.position.set(0, -0.18, 0.11);
+    // Star/dark glasses
+    const glassL = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.05, 0.02), new THREE.MeshBasicMaterial({ color: 0xffe600 }));
+    glassL.position.set(-0.075, 0.03, 0.225);
+    const glassR = glassL.clone(); glassR.position.x = 0.075;
+    headGroup.add(hatCone, hatTrim, pom, beard, glassL, glassR);
+  } else if (type === 'jester') {
+    // Orange side hair tufts + red clown nose + red forehead lines
+    const hairOrange = new THREE.MeshStandardMaterial({ color: 0xc93b0a, roughness: 0.9 });
+    const tuftL = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 10), hairOrange); tuftL.position.set(-0.21, 0.08, -0.02);
+    const tuftR = tuftL.clone(); tuftR.position.x = 0.21;
+    const redNose = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 10), redMat); redNose.position.set(0, -0.01, 0.215);
+    headGroup.add(tuftL, tuftR, redNose);
+  }
+
+  // Arms + Signature Weapon / Prop
+  const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.72, 0.16), type === 'mime' ? whiteFace : bodyMat);
+  leftArm.position.set(-0.37, 1.24, 0.08);
+  const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.72, 0.16), bodyMat);
+  rightArm.position.set(0.37, 1.26, 0.18);
+  rightArm.rotation.x = -0.65;
+
+  if (type === 'mime') {
+    // Blade in right hand + horn in left
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.52, 0.08), new THREE.MeshStandardMaterial({ color: 0x9999a5, metalness: 0.85, roughness: 0.2 }));
+    blade.position.set(0, -0.45, 0.18); blade.rotation.x = 1.2;
+    rightArm.add(blade);
+  } else if (type === 'santa') {
+    // 3D Chainsaw
+    const sawBody = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.22, 0.34), redMat);
+    sawBody.position.set(0, -0.36, 0.25);
+    const sawBar = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.14, 0.72), new THREE.MeshStandardMaterial({ color: 0x777780, metalness: 0.9, roughness: 0.25 }));
+    sawBar.position.set(0, -0.36, 0.74);
+    rightArm.add(sawBody, sawBar);
+  } else if (type === 'jester') {
+    // Floating Glowing Red Balloon
+    const str = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.95, 6), whiteFace);
+    str.position.set(0, 0.15, 0.15);
+    const balloon = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 14), new THREE.MeshStandardMaterial({ color: 0xd90429, emissive: 0x550008, roughness: 0.25 }));
+    balloon.scale.set(0.92, 1.15, 0.92);
+    balloon.position.set(0, 0.72, 0.15);
+    leftArm.add(str, balloon);
+  }
+
+  // Subtle ominous point light on killer face so they gleam terrifyingly in fog
+  const faceGlow = new THREE.PointLight(type === 'jester' ? 0xff9900 : 0xff1e2d, 0.85, 5.5);
+  faceGlow.position.set(0, 1.85, 0.55);
+
+  root.add(leftLeg, rightLeg, torso, headGroup, leftArm, rightArm, faceGlow);
+  root.userData = { type, leftLeg, rightLeg, leftArm, rightArm, headGroup, faceGlow };
+  return root;
+}
+
+// ---------- MAP & COLLISION HELPERS ----------
+function addBox(x, y, z, w, h, d, mat, collide = true) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  mesh.position.set(x, y, z);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+  if (collide) {
+    colliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2 });
+  }
+  return mesh;
+}
+
+function addCollectible(x, z, label, colorHex = 0xffcc00) {
+  const g = new THREE.Group();
+  g.position.set(x, 0.9, z);
+  const orb = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.22, 0),
+    new THREE.MeshStandardMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 0.75, roughness: 0.2 })
+  );
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(0.32, 0.025, 8, 20),
+    new THREE.MeshBasicMaterial({ color: 0xffffff })
+  );
+  const light = new THREE.PointLight(colorHex, 1.3, 6.5);
+  g.add(orb, ring, light);
+  scene.add(g);
+  collectibles.push({ mesh: g, x, z, label, collected: false });
+}
+
+function addExit(x, z, label) {
+  const g = new THREE.Group();
+  g.position.set(x, 1.5, z);
+  const frame = new THREE.Mesh(
+    new THREE.BoxGeometry(2.4, 3.0, 0.3),
+    new THREE.MeshStandardMaterial({ color: 0x1e272e, roughness: 0.6 })
+  );
+  const signTex = createSignTexture('EXIT', '#00ff66');
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.55), new THREE.MeshBasicMaterial({ map: signTex }));
+  sign.position.set(0, 1.75, 0.2);
+  const light = new THREE.PointLight(0xff2233, 1.8, 10);
+  light.position.set(0, 1.5, 1.2);
+  g.add(frame, sign, light);
+  scene.add(g);
+  exitZone = { mesh: g, light, x, z, label };
+}
+
+function addFlickerLight(x, y, z, color, intensity, dist) {
+  const l = new THREE.PointLight(color, intensity, dist);
+  l.position.set(x, y, z);
+  scene.add(l);
+  flickerLights.push({ light: l, base: intensity, phase: Math.random() * 10 });
+  return l;
+}
+
+// ---------- BUILD EACH USA HORROR UNIVERSE ----------
+function buildUniverse(ep) {
+  // Reset Scene
+  scene = new THREE.Scene();
+  colliders = [];
+  collectibles = [];
+  killers = [];
+  flickerLights = [];
+  rainSystem = null;
+  neonSignMesh = null;
+  drainEyes = null;
+  state.collected = 0;
+  state.exitUnlocked = false;
+  state.dead = false;
+  state.won = false;
+  state.jumpscareTimer = 0;
+  state.battery = 100;
+  state.stamina = 100;
+  state.flashlightOn = true;
+
+  // Player Spawn & Flashlight
+  player.pos.set(0, 0, 16);
+  state.yaw = 0;
+  state.pitch = 0;
+  player.mesh = create3DGirl();
+  scene.add(player.mesh);
+
+  flashlight = new THREE.SpotLight(0xfff4d8, 4.6, 30, Math.PI / 4.2, 0.58, 1.35);
+  flashlight.castShadow = true;
+  flashlight.shadow.mapSize.width = 512;
+  flashlight.shadow.mapSize.height = 512;
+  scene.add(flashlight);
+  scene.add(flashlight.target);
+
+  flashAmbient = new THREE.PointLight(0x404858, 0.45, 7);
+  scene.add(flashAmbient);
+
+  // Base dim horror ambient
+  scene.add(new THREE.AmbientLight(0x13141c, 0.32));
+
+  const W = 20; // Half width -> 40x40 arena
+  const H = 4.6;
+
+  if (ep === 'shop') {
+    // UNIVERSE 1: MILES COUNTY HALLOWEEN COSTUME SHOP
+    scene.background = new THREE.Color(0x040307);
+    scene.fog = new THREE.FogExp2(0x06040a, 0.085);
+    audio.setRain(0.0);
+    state.targetCount = 3;
+
+    const floorMat = new THREE.MeshStandardMaterial({ map: createGrimeTexture('#1a1920', '#0c0c10', 'checker', 12), roughness: 0.72 });
+    const wallMat = new THREE.MeshStandardMaterial({ map: createGrimeTexture('#241d22', '#120e12', 'tile', 6), roughness: 0.88 });
+    const shelfMat = new THREE.MeshStandardMaterial({ color: 0x2a1a14, roughness: 0.85 });
+
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(W * 2, W * 2), floorMat);
+    floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W * 2, W * 2), new THREE.MeshStandardMaterial({ color: 0x0b0a0e }));
+    ceil.rotation.x = Math.PI / 2; ceil.position.y = H; scene.add(ceil);
+
+    // Outer Walls
+    addBox(0, H/2, -W, W*2, H, 1, wallMat);
+    addBox(0, H/2, W, W*2, H, 1, wallMat);
+    addBox(-W, H/2, 0, 1, H, W*2, wallMat);
+    addBox(W, H/2, 0, 1, H, W*2, wallMat);
+
+    // Narrow Halloween Costume Aisles & Props
+    [-11, -4, 4, 11].forEach(ax => {
+      addBox(ax, 1.35, -6, 1.5, 2.7, 10, shelfMat);
+      addBox(ax, 1.35, 6, 1.5, 2.7, 8, shelfMat);
+    });
+    // Checkout Counter
+    addBox(0, 0.65, -14.5, 7, 1.3, 1.6, new THREE.MeshStandardMaterial({ color: 0x3b1518, roughness: 0.7 }));
+
+    // Iconic Neon OPEN Sign (Flips to CLOSED when Mime spots you!)
+    neonSignMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.2, 1.15),
+      new THREE.MeshBasicMaterial({ map: createSignTexture('OPEN', '#00ff88') })
+    );
+    neonSignMesh.position.set(0, 3.1, -18.8);
+    scene.add(neonSignMesh);
+
+    addFlickerLight(-8, 4.1, -5, 0xdbe8ff, 1.2, 14);
+    addFlickerLight(8, 4.1, 6, 0xffd0b0, 1.1, 14);
+    addFlickerLight(0, 3.5, -16, 0xff2244, 1.6, 12);
+
+    addCollectible(-15, -14, 'Breaker Fuse #1', 0xffaa00);
+    addCollectible(15, 0, 'Breaker Fuse #2', 0xffaa00);
+    addCollectible(-14, 12, 'Breaker Fuse #3', 0xffaa00);
+    addExit(0, -19.2, 'Back Exit');
+
+    spawnKiller('mime', 0, -12, 'The Silent Mime');
+    showSubtitle('Miles County Costume Shop — Find 3 Breaker Fuses. Watch the aisles...');
+
+  } else if (ep === 'santa') {
+    // UNIVERSE 2: SILENT NIGHT MOTEL & RESTROOM
+    scene.background = new THREE.Color(0x030710);
+    scene.fog = new THREE.FogExp2(0x050b16, 0.092);
+    audio.setRain(0.06);
+    state.targetCount = 3;
+
+    const floorMat = new THREE.MeshStandardMaterial({ map: createGrimeTexture('#1a2228', '#0a1014', 'tile', 14), roughness: 0.45 });
+    const wallMat = new THREE.MeshStandardMaterial({ map: createGrimeTexture('#212a30', '#0e1418', 'tile', 8), roughness: 0.8 });
+
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(W * 2, W * 2), floorMat);
+    floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W * 2, W * 2), new THREE.MeshStandardMaterial({ color: 0x070b10 }));
+    ceil.rotation.x = Math.PI / 2; ceil.position.y = H; scene.add(ceil);
+
+    addBox(0, H/2, -W, W*2, H, 1, wallMat);
+    addBox(0, H/2, W, W*2, H, 1, wallMat);
+    addBox(-W, H/2, 0, 1, H, W*2, wallMat);
+    addBox(W, H/2, 0, 1, H, W*2, wallMat);
+
+    // Motel Rooms & Restroom Stalls Corridor
+    addBox(-9, H/2, 4, 12, H, 0.8, wallMat);
+    addBox(9, H/2, 4, 12, H, 0.8, wallMat);
+    addBox(-9, H/2, -6, 12, H, 0.8, wallMat);
+    addBox(9, H/2, -6, 12, H, 0.8, wallMat);
+    // Restroom stall dividers
+    addBox(-13, 1.3, -13, 0.4, 2.6, 5.5, new THREE.MeshStandardMaterial({ color: 0x382022 }));
+    addBox(-7, 1.3, -13, 0.4, 2.6, 5.5, new THREE.MeshStandardMaterial({ color: 0x382022 }));
+
+    // Christmas red/green flickering horror lights
+    addFlickerLight(0, 4.0, 10, 0xff1a2b, 1.8, 16);
+    addFlickerLight(0, 4.0, -1, 0x00ff66, 1.5, 16);
+    addFlickerLight(-10, 3.8, -13, 0xff2030, 1.7, 15);
+    addFlickerLight(12, 3.8, -12, 0x3399ff, 1.5, 15);
+
+    addCollectible(-16, -15, 'Restroom Master Key', 0xff3344);
+    addCollectible(16, -1, 'Motel Room 237 Key', 0x00ff88);
+    addCollectible(15, -14, 'Highway Car Keys', 0xffcc00);
+    addExit(0, -19.2, 'Highway Exit');
+
+    spawnKiller('santa', -4, -10, 'Bloody Santa');
+    showSubtitle('Silent Night Motel — Grab 3 Keys. Listen for the chainsaw...');
+
+  } else if (ep === 'derry') {
+    // UNIVERSE 3: DERRY RAINSTORM (STREET + STORM DRAIN + PAPER BOAT)
+    scene.background = new THREE.Color(0x04070d);
+    scene.fog = new THREE.FogExp2(0x060b14, 0.075);
+    audio.setRain(0.18);
+    state.targetCount = 3;
+
+    const roadMat = new THREE.MeshStandardMaterial({ map: createGrimeTexture('#14181f', '#222830', 'asphalt', 6), roughness: 0.25, metalness: 0.2 });
+    const houseMat = new THREE.MeshStandardMaterial({ map: createGrimeTexture('#1a1d24', '#0b0d12', 'tile', 4), roughness: 0.9 });
+
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(W * 2, W * 2), roadMat);
+    floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+    // Suburban Dark Boundary Hedges/Houses
+    addBox(0, H/2, -W, W*2, H, 1, houseMat);
+    addBox(0, H/2, W, W*2, H, 1, houseMat);
+    addBox(-W, H/2, 0, 1, H, W*2, houseMat);
+    addBox(W, H/2, 0, 1, H, W*2, houseMat);
+
+    // American Suburban Houses & Street Obstacles
+    addBox(-13, 2.8, -8, 8, 5.6, 8, houseMat);
+    addBox(13, 2.8, -6, 8, 5.6, 8, houseMat);
+    addBox(-13, 2.8, 8, 8, 5.6, 7, houseMat);
+    addBox(13, 2.8, 9, 8, 5.6, 7, houseMat);
+
+    // Iconic Storm Drain Curb + Paper Boat + Glowing Eyes Inside!
+    const curb = addBox(-7.8, 0.32, 0, 1.8, 0.64, 5.5, new THREE.MeshStandardMaterial({ color: 0x2c3038, roughness: 0.85 }));
+    const drainHole = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.42, 2.4), new THREE.MeshBasicMaterial({ color: 0x000000 }));
+    drainHole.position.set(-6.85, 0.22, 0); scene.add(drainHole);
+
+    // Yellow Paper Boat floating near drain
+    const boat = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.55, 4), new THREE.MeshStandardMaterial({ color: 0xffe066, roughness: 0.5 }));
+    boat.rotation.z = Math.PI / 2; boat.position.set(-5.9, 0.16, 0.4); scene.add(boat);
+
+    // Glowing Yellow Eyes inside Storm Drain
+    drainEyes = new THREE.Group();
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffd000 });
+    const e1 = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), eyeMat); e1.position.set(-6.75, 0.26, -0.15);
+    const e2 = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), eyeMat); e2.position.set(-6.75, 0.26, 0.15);
+    const drainGlow = new THREE.PointLight(0xffaa00, 1.5, 6); drainGlow.position.set(-6.4, 0.35, 0);
+    drainEyes.add(e1, e2, drainGlow);
+    scene.add(drainEyes);
+
+    // Streetlights + Thunder Lightning Light
+    [-12, 0, 12].forEach(z => {
+      addBox(-7.4, 2.6, z + 3, 0.16, 5.2, 0.16, new THREE.MeshStandardMaterial({ color: 0x1c1e22 }));
+      addFlickerLight(-6.6, 4.9, z + 3, 0xffcb77, 1.9, 18);
+    });
+    lightningLight = new THREE.DirectionalLight(0xaaccff, 0);
+    lightningLight.position.set(10, 20, 5);
+    scene.add(lightningLight);
+
+    // Rain Particle System
+    const rainGeo = new THREE.BufferGeometry();
+    const rainCount = 900;
+    const rainPos = new Float32Array(rainCount * 3);
+    for (let i = 0; i < rainCount; i++) {
+      rainPos[i*3] = (Math.random() - 0.5) * 40;
+      rainPos[i*3+1] = Math.random() * 14;
+      rainPos[i*3+2] = (Math.random() - 0.5) * 40;
+    }
+    rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+    rainSystem = new THREE.Points(rainGeo, new THREE.PointsMaterial({ color: 0x8fa8c8, size: 0.1, transparent: true, opacity: 0.65 }));
+    scene.add(rainSystem);
+
+    addCollectible(-5.5, 0.4, "Georgie's Paper Boat", 0xffe066);
+    addCollectible(6.5, -14, 'Red Balloon Relic', 0xff1e33);
+    addCollectible(-6.5, -15, 'Sewer Gate Key', 0x66ddff);
+    addExit(0, -19.2, 'Safe House');
+
+    spawnKiller('jester', -5, -12, 'The Gutter Jester');
+    showSubtitle('Derry, Maine — Follow the rain to the Storm Drain. Dont trust the eyes...');
+
+  } else {
+    // UNIVERSE 4: USA NIGHTMARE CROSSOVER (ALL 3 KILLERS)
+    scene.background = new THREE.Color(0x060205);
+    scene.fog = new THREE.FogExp2(0x0a0206, 0.088);
+    audio.setRain(0.08);
+    state.targetCount = 4;
+
+    const floorMat = new THREE.MeshStandardMaterial({ map: createGrimeTexture('#1c1418', '#090608', 'checker', 14), roughness: 0.6 });
+    const wallMat = new THREE.MeshStandardMaterial({ map: createGrimeTexture('#26181e', '#10080b', 'tile', 8), roughness: 0.85 });
+
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(W * 2, W * 2), floorMat);
+    floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W * 2, W * 2), new THREE.MeshStandardMaterial({ color: 0x090406 }));
+    ceil.rotation.x = Math.PI / 2; ceil.position.y = H; scene.add(ceil);
+
+    addBox(0, H/2, -W, W*2, H, 1, wallMat);
+    addBox(0, H/2, W, W*2, H, 1, wallMat);
+    addBox(-W, H/2, 0, 1, H, W*2, wallMat);
+    addBox(W, H/2, 0, 1, H, W*2, wallMat);
+
+    // Connected Horror Corridors (Mannequin Hallway + Motel + Shop)
+    [-9, 9].forEach(x => {
+      addBox(x, H/2, -8, 1.2, H, 11, wallMat);
+      addBox(x, H/2, 8, 1.2, H, 9, wallMat);
+    });
+    addBox(0, H/2, 0, 7, H, 1.2, wallMat);
+
+    addFlickerLight(0, 4.1, 8, 0xff1133, 2.0, 18);
+    addFlickerLight(-14, 4.1, -8, 0xaa22ff, 1.8, 16);
+    addFlickerLight(14, 4.1, -8, 0xffaa00, 1.8, 16);
+
+    addCollectible(-15, -14, 'Shop Key', 0xffaa00);
+    addCollectible(15, -14, 'Motel Key', 0xff2244);
+    addCollectible(-15, 13, 'Derry Key', 0x66ddff);
+    addCollectible(15, 13, 'Hospital Key', 0x00ff88);
+    addExit(0, -19.2, 'USA Escape Gate');
+
+    spawnKiller('mime', -14, -4, 'The Silent Mime');
+    spawnKiller('santa', 14, -4, 'Bloody Santa');
+    spawnKiller('jester', 0, -14, 'The Gutter Jester');
+    showSubtitle('USA CROSSOVER NIGHTMARE — All 3 Killers are hunting! Grab 4 Keys!');
+  }
+
+  updateObjectiveHUD();
+}
+
+function spawnKiller(type, x, z, name) {
+  const mesh = createVillainMesh(type);
+  mesh.position.set(x, 0, z);
+  scene.add(mesh);
+  killers.push({
+    type, name, mesh,
+    pos: new THREE.Vector3(x, 0, z),
+    mode: 'stalk', // 'stalk' -> 'taunt' -> 'chase'
+    tauntTimer: 0,
+    speed: type === 'santa' ? 3.55 : (type === 'jester' ? 3.35 : 3.2),
+    walkPhase: Math.random() * 6,
+    hasTaunted: false,
+    soundCooldown: 2
+  });
+}
+
+// ---------- CONTROLS (PC + MOBILE ADAPTIVE) ----------
+const keys = {};
+let joyVec = { x: 0, y: 0 };
+let lookTouchId = null, lastTouchX = 0, lastTouchY = 0;
+
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (!state.active || state.dead || state.won) return;
+  if (e.code === 'KeyF') toggleFlashlight();
+  if (e.code === 'KeyV') toggleCameraMode();
+  if (e.code === 'KeyE') triggerInteract();
+});
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+// PC Pointer Lock Mouse Look
+canvas.addEventListener('click', () => {
+  if (state.active && !state.dead && !state.won && !isTouchDevice()) {
+    canvas.requestPointerLock && canvas.requestPointerLock();
+  }
+});
+document.addEventListener('mousemove', e => {
+  if (document.pointerLockElement === canvas && state.active && !state.dead && !state.won) {
+    state.yaw -= e.movementX * 0.0024;
+    state.pitch = Math.max(-0.55, Math.min(0.55, state.pitch - e.movementY * 0.002));
+  }
+});
+
+// Touch Controls Setup
+function isTouchDevice() {
+  return ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+}
+
+const joyZone = document.getElementById('joyZone');
+const joyKnob = document.getElementById('joyKnob');
+let joyTouchId = null;
+
+joyZone.addEventListener('touchstart', e => {
+  e.preventDefault();
+  const t = e.changedTouches[0];
+  joyTouchId = t.identifier;
+  updateJoystick(t);
+}, { passive: false });
+
+joyZone.addEventListener('touchmove', e => {
+  e.preventDefault();
+  for (const t of e.changedTouches) {
+    if (t.identifier === joyTouchId) updateJoystick(t);
+  }
+}, { passive: false });
+
+const resetJoy = e => {
+  for (const t of e.changedTouches) {
+    if (t.identifier === joyTouchId) {
+      joyTouchId = null;
+      joyVec = { x: 0, y: 0 };
+      joyKnob.style.transform = 'translate(0px, 0px)';
+    }
+  }
+};
+joyZone.addEventListener('touchend', resetJoy);
+joyZone.addEventListener('touchcancel', resetJoy);
+
+function updateJoystick(t) {
+  const r = joyZone.getBoundingClientRect();
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  let dx = t.clientX - cx, dy = t.clientY - cy;
+  const maxR = 44;
+  const dist = Math.hypot(dx, dy);
+  if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+  joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+  joyVec.x = dx / maxR;
+  joyVec.y = dy / maxR;
+}
+
+// Right-side drag to look on Mobile
+canvas.addEventListener('touchstart', e => {
+  if (!state.active || state.dead || state.won) return;
+  for (const t of e.changedTouches) {
+    if (t.identifier !== joyTouchId && lookTouchId === null) {
+      lookTouchId = t.identifier;
+      lastTouchX = t.clientX; lastTouchY = t.clientY;
+    }
+  }
+}, { passive: true });
+
+canvas.addEventListener('touchmove', e => {
+  if (!state.active || state.dead || state.won) return;
+  for (const t of e.changedTouches) {
+    if (t.identifier === lookTouchId) {
+      const dx = t.clientX - lastTouchX;
+      const dy = t.clientY - lastTouchY;
+      lastTouchX = t.clientX; lastTouchY = t.clientY;
+      state.yaw -= dx * 0.0052;
+      state.pitch = Math.max(-0.55, Math.min(0.55, state.pitch - dy * 0.0042));
+    }
+  }
+}, { passive: true });
+
+canvas.addEventListener('touchend', e => {
+  for (const t of e.changedTouches) if (t.identifier === lookTouchId) lookTouchId = null;
+});
+
+// Mobile Action Buttons
+document.getElementById('btnLight').addEventListener('touchstart', e => { e.preventDefault(); toggleFlashlight(); });
+document.getElementById('btnCam').addEventListener('touchstart', e => { e.preventDefault(); toggleCameraMode(); });
+const btnRun = document.getElementById('btnRun');
+btnRun.addEventListener('touchstart', e => { e.preventDefault(); state.sprinting = true; btnRun.classList.add('active'); });
+btnRun.addEventListener('touchend', () => { state.sprinting = false; btnRun.classList.remove('active'); });
+const btnPeek = document.getElementById('btnPeek');
+let mobilePeek = 0;
+btnPeek.addEventListener('touchstart', e => {
+  e.preventDefault();
+  mobilePeek = mobilePeek === 0 ? 1 : (mobilePeek === 1 ? -1 : 0);
+  btnPeek.classList.toggle('active', mobilePeek !== 0);
+});
+
+// ---------- HUD & ACTIONS ----------
+function toggleFlashlight() {
+  state.flashlightOn = !state.flashlightOn;
+  document.getElementById('btnLight').classList.toggle('active', state.flashlightOn);
+}
+function toggleCameraMode() {
+  state.camMode = state.camMode === 'ots' ? 'fps' : 'ots';
+  document.getElementById('camLabel').textContent = state.camMode === 'ots' ? 'OTS 3D • REC' : 'BODYCAM • REC';
+}
+function showSubtitle(msg, duration = 3800) {
+  const el = document.getElementById('subtitleBox');
+  el.textContent = msg;
+  el.style.opacity = '1';
+  clearTimeout(state.subtitleTimeout);
+  state.subtitleTimeout = setTimeout(() => { el.style.opacity = '0'; }, duration);
+}
+function updateObjectiveHUD() {
+  const txt = document.getElementById('objText');
+  if (!state.exitUnlocked) {
+    txt.textContent = `Find Objectives: ${state.collected} / ${state.targetCount}`;
+    txt.style.color = '#f5f5f5';
+  } else {
+    txt.textContent = `ESCAPE NOW! Run to the GREEN EXIT!`;
+    txt.style.color = '#4cd137';
+  }
+}
+
+function triggerInteract() {
+  if (!nearestInteract) return;
+  if (nearestInteract.kind === 'item') {
+    const it = nearestInteract.ref;
+    it.collected = true;
+    it.mesh.visible = false;
+    state.collected++;
+    audio.playPickup();
+    showSubtitle(`Collected: ${it.label}! (${state.collected}/${state.targetCount})`);
+    // Collecting an item agitates killers!
+    killers.forEach(k => { k.speed += 0.22; k.mode = 'chase'; });
+    if (state.collected >= state.targetCount) {
+      state.exitUnlocked = true;
+      exitZone.light.color.setHex(0x00ff66);
+      showSubtitle('EXIT UNLOCKED! DONT LOOK BACK — RUN TO THE EXIT!', 4500);
+      audio.playChainsawRev();
+    }
+    updateObjectiveHUD();
+  } else if (nearestInteract.kind === 'exit' && state.exitUnlocked) {
+    winEpisode();
+  }
+}
+
+// ---------- COLLISION CHECK ----------
+function collides(x, z, r) {
+  for (const b of colliders) {
+    if (x + r > b.minX && x - r < b.maxX && z + r > b.minZ && z - r < b.maxZ) return true;
+  }
+  return false;
+}
+
+// ---------- EPISODE LIFECYCLE ----------
+function startEpisode(ep) {
+  audio.init();
+  state.episode = ep;
+  state.active = true;
+  buildUniverse(ep);
+  document.getElementById('menuScreen').style.display = 'none';
+  document.getElementById('endScreen').style.display = 'none';
+  document.getElementById('hud').style.display = 'block';
+  document.getElementById('mobileControls').style.display = isTouchDevice() ? 'block' : 'none';
+  document.getElementById('btnLight').classList.add('active');
+}
+function retryEpisode() { startEpisode(state.episode); }
+function returnToMenu() {
+  state.active = false;
+  audio.setRain(0);
+  if (document.pointerLockElement) document.exitPointerLock();
+  document.getElementById('hud').style.display = 'none';
+  document.getElementById('mobileControls').style.display = 'none';
+  document.getElementById('endScreen').style.display = 'none';
+  document.getElementById('menuScreen').style.display = 'flex';
+}
+function triggerJumpscare(killer) {
+  if (state.dead || state.won) return;
+  state.dead = true;
+  state.jumpscareTimer = 1.75;
+  state.jumpscareKiller = killer;
+  audio.playJumpscare();
+  if (document.pointerLockElement) document.exitPointerLock();
+  document.getElementById('interactPrompt').style.display = 'none';
+  showSubtitle(`${killer.name} CAUGHT YOU!`, 1800);
+}
+function winEpisode() {
+  state.won = true;
+  audio.playPickup();
+  if (document.pointerLockElement) document.exitPointerLock();
+  document.getElementById('endTitle').textContent = 'ESCAPED!';
+  document.getElementById('endTitle').style.color = '#4cd137';
+  document.getElementById('endDesc').textContent = `You survived ${state.episode.toUpperCase()} Universe! Ready for the next nightmare?`;
+  document.getElementById('endScreen').style.display = 'flex';
+}
+
+// ---------- MAIN GAME LOOP (60 FPS) ----------
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.elapsedTime;
+
+  if (!state.active) {
+    renderer.render(scene, camera);
+    return;
+  }
+
+  // 1. 3D ANIMATED JUMPSCARE SEQUENCE
+  if (state.dead) {
+    if (state.jumpscareTimer > 0 && state.jumpscareKiller) {
+      state.jumpscareTimer -= dt;
+      const k = state.jumpscareKiller;
+      player.mesh.visible = false;
+      // Lock camera directly in front of the 3D killer's face with violent shake
+      const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(k.mesh.quaternion);
+      camera.position.copy(k.pos).add(new THREE.Vector3(0, 1.82, 0)).addScaledVector(fwd, 0.72);
+      camera.position.x += (Math.random() - 0.5) * 0.12;
+      camera.position.y += (Math.random() - 0.5) * 0.12;
+      camera.lookAt(k.pos.x, 1.84, k.pos.z);
+
+      k.mesh.userData.headGroup.rotation.z = Math.sin(t * 48) * 0.25;
+      k.mesh.userData.rightArm.rotation.x = -1.4 + Math.sin(t * 36) * 0.45;
+      k.mesh.userData.faceGlow.intensity = Math.sin(t * 60) > 0 ? 6.0 : 0.4;
+      document.getElementById('flashOverlay').style.opacity = Math.sin(t * 50) > 0.65 ? '0.35' : '0';
+      renderer.render(scene, camera);
+      if (state.jumpscareTimer <= 0) {
+        document.getElementById('flashOverlay').style.opacity = '0';
+        document.getElementById('endTitle').textContent = 'YOU DIED';
+        document.getElementById('endTitle').style.color = '#ff2035';
+        document.getElementById('endDesc').textContent = `Caught by ${k.name}. Tip: Keep moving, use corners, and save stamina for chases.`;
+        document.getElementById('endScreen').style.display = 'flex';
+      }
+    }
+    return;
+  }
+
+  if (state.won) { renderer.render(scene, camera); return; }
+
+  // 2. PLAYER MOVEMENT (PC + MOBILE)
+  let moveF = 0, moveR = 0;
+  if (keys['KeyW'] || keys['ArrowUp']) moveF += 1;
+  if (keys['KeyS'] || keys['ArrowDown']) moveF -= 1;
+  if (keys['KeyD'] || keys['ArrowRight']) moveR += 1;
+  if (keys['KeyA'] || keys['ArrowLeft']) moveR -= 1;
+  moveF -= joyVec.y;
+  moveR += joyVec.x;
+
+  const mag = Math.hypot(moveF, moveR);
+  if (mag > 1) { moveF /= mag; moveR /= mag; }
+
+  const wantSprint = (keys['ShiftLeft'] || keys['ShiftRight'] || state.sprinting) && mag > 0.1 && state.stamina > 4;
+  if (wantSprint) state.stamina = Math.max(0, state.stamina - dt * 24);
+  else state.stamina = Math.min(100, state.stamina + dt * 14);
+
+  const speed = wantSprint ? 5.9 : 3.45;
+  const sinY = Math.sin(state.yaw), cosY = Math.cos(state.yaw);
+  const dx = (-sinY * moveF + cosY * moveR) * speed * dt;
+  const dz = (-cosY * moveF - sinY * moveR) * speed * dt;
+
+  if (!collides(player.pos.x + dx, player.pos.z, player.radius)) player.pos.x += dx;
+  if (!collides(player.pos.x, player.pos.z + dz, player.radius)) player.pos.z += dz;
+
+  // Peek Lean (Q / E or Mobile PEEK)
+  let targetPeek = mobilePeek * 0.55;
+  if (keys['KeyQ']) targetPeek = -0.55;
+  if (keys['KeyE'] && !nearestInteract) targetPeek = 0.55;
+  state.peekOffset += (targetPeek - state.peekOffset) * Math.min(1, dt * 9);
+
+  // 3. ANIMATE 3D GIRL PROTAGONIST
+  player.mesh.position.copy(player.pos);
+  player.mesh.rotation.y = state.yaw;
+  player.mesh.visible = (state.camMode === 'ots');
+
+  if (mag > 0.08) {
+    player.walkPhase += dt * (wantSprint ? 13 : 8.5);
+    audio.playFootstep(wantSprint);
+    const swing = Math.sin(player.walkPhase) * (wantSprint ? 0.55 : 0.34);
+    player.parts.leftLeg.rotation.x = swing;
+    player.parts.rightLeg.rotation.x = -swing;
+    player.parts.leftArm.rotation.x = -swing * 0.7;
+    player.parts.ponytail.rotation.z = Math.sin(player.walkPhase) * 0.2;
+    player.parts.torso.position.y = 1.0 + Math.abs(Math.sin(player.walkPhase)) * 0.04;
+  } else {
+    player.parts.leftLeg.rotation.x *= 0.85;
+    player.parts.rightLeg.rotation.x *= 0.85;
+    player.parts.torso.position.y = 1.0 + Math.sin(t * 2.4) * 0.012; // Scared breathing
+  }
+
+  // 4. CAMERA POSITIONING (ZOOMED 3D GIRL OTS vs 1ST-PERSON BODYCAM)
+  const bob = mag > 0.08 ? Math.sin(player.walkPhase * 2) * 0.032 : Math.sin(t * 2.2) * 0.008;
+  const lookDir = new THREE.Vector3(
+    -Math.sin(state.yaw) * Math.cos(state.pitch),
+    Math.sin(state.pitch),
+    -Math.cos(state.yaw) * Math.cos(state.pitch)
+  );
+  const rightVec = new THREE.Vector3(Math.cos(state.yaw), 0, -Math.sin(state.yaw));
+
+  if (state.camMode === 'ots') {
+    // Tight Resident-Evil Over-The-Shoulder Camera (feels like you ARE playing her)
+    let backDist = 1.38;
+    const rightOffset = 0.34 + state.peekOffset;
+    const camPos = new THREE.Vector3(player.pos.x, 1.56 + bob, player.pos.z)
+      .addScaledVector(rightVec, rightOffset)
+      .addScaledVector(new THREE.Vector3(-sinY, 0, -cosY), -backDist);
+    // Prevent camera clipping through walls
+    if (collides(camPos.x, camPos.z, 0.25)) {
+      camPos.set(player.pos.x, 1.56 + bob, player.pos.z).addScaledVector(rightVec, 0.15);
+    }
+    camera.position.copy(camPos);
+    const lookTarget = new THREE.Vector3(player.pos.x, 1.48, player.pos.z)
+      .addScaledVector(rightVec, 0.24 + state.peekOffset)
+      .addScaledVector(lookDir, 12);
+    camera.lookAt(lookTarget);
+  } else {
+    camera.position.set(player.pos.x, 1.54 + bob, player.pos.z).addScaledVector(rightVec, state.peekOffset);
+    camera.lookAt(camera.position.clone().add(lookDir));
+  }
+
+  // 5. FLASHLIGHT BATTERY & HORROR FLICKER
+  if (state.flashlightOn) {
+    state.battery = Math.max(0, state.battery - dt * 1.15);
+    if (state.battery <= 0) state.flashlightOn = false;
+  } else {
+    state.battery = Math.min(100, state.battery + dt * 4.5);
+  }
+  flashlight.position.copy(player.pos).add(new THREE.Vector3(0, 1.38, 0)).addScaledVector(rightVec, 0.22);
+  flashlight.target.position.copy(flashlight.position).addScaledVector(lookDir, 14);
+  flashAmbient.position.copy(flashlight.position);
+
+  // 6. KILLER AI — MOVIE-ACCURATE ACTING (STALK, TAUNT, CHASE)
+  let closestDist = 999;
+  for (const k of killers) {
+    const toPlayer = new THREE.Vector3().subVectors(player.pos, k.pos);
+    toPlayer.y = 0;
+    const dist = toPlayer.length();
+    if (dist < closestDist) closestDist = dist;
+
+    // Face player
+    const targetAngle = Math.atan2(toPlayer.x, toPlayer.z);
+    k.mesh.rotation.y = targetAngle;
+
+    // Check if player is looking directly at killer
+    const dirToKiller = new THREE.Vector3().subVectors(k.pos, player.pos).normalize();
+    const lookingAt = lookDir.dot(dirToKiller) > 0.72 && dist < 16;
+
+    if (k.mode === 'stalk') {
+      // Slow creepy approach / stare
+      if (dist > 7.5) {
+        const step = toPlayer.normalize().multiplyScalar(k.speed * 0.48 * dt);
+        if (!collides(k.pos.x + step.x, k.pos.z, 0.4)) k.pos.x += step.x;
+        if (!collides(k.pos.x, k.pos.z + step.z, 0.4)) k.pos.z += step.z;
+      }
+      // Creepy head tilt while staring
+      k.mesh.userData.headGroup.rotation.z = Math.sin(t * 2.5) * 0.24;
+
+      if (lookingAt || dist < 8.5) {
+        k.mode = 'taunt';
+        k.tauntTimer = 1.65;
+        if (!k.hasTaunted) {
+          k.hasTaunted = true;
+          if (k.type === 'mime') {
+            audio.playHornTaunt();
+            showSubtitle('The Silent Mime honks his horn silently... THE SHOP DOOR LOCKED TO CLOSED!');
+            if (neonSignMesh) neonSignMesh.material.map = createSignTexture('CLOSED', '#ff1122');
+          } else if (k.type === 'santa') {
+            audio.playChainsawRev();
+            showSubtitle('Bloody Santa revs his chainsaw in the dark!');
+          } else if (k.type === 'jester') {
+            audio.playCreepyGiggle();
+            showSubtitle('"Want your boat back? We all float down here..."');
+          }
+        }
+      }
+    } else if (k.mode === 'taunt') {
+      // Dramatic horror freeze/taunt before sprinting
+      k.tauntTimer -= dt;
+      k.mesh.userData.headGroup.rotation.z = Math.sin(t * 14) * 0.22;
+      k.mesh.userData.rightArm.rotation.x = -1.2 + Math.sin(t * 18) * 0.2;
+      if (k.tauntTimer <= 0) k.mode = 'chase';
+    } else {
+      // AGGRESSIVE CHASE WITH SLIDING OBSTACLE AVOIDANCE
+      k.soundCooldown -= dt;
+      if (k.soundCooldown <= 0 && dist < 14) {
+        k.soundCooldown = 4.5 + Math.random() * 3;
+        if (k.type === 'santa') audio.playChainsawRev();
+        else if (k.type === 'jester') audio.playCreepyGiggle();
+        else audio.playHornTaunt();
+      }
+      const dir = toPlayer.normalize();
+      const sx = dir.x * k.speed * dt;
+      const sz = dir.z * k.speed * dt;
+      let moved = false;
+      if (!collides(k.pos.x + sx, k.pos.z, 0.36)) { k.pos.x += sx; moved = true; }
+      if (!collides(k.pos.x, k.pos.z + sz, 0.36)) { k.pos.z += sz; moved = true; }
+      // Side-step around aisles/walls if blocked
+      if (!moved) {
+        const altX = -dir.z * k.speed * dt, altZ = dir.x * k.speed * dt;
+        if (!collides(k.pos.x + altX, k.pos.z + altZ, 0.36)) { k.pos.x += altX; k.pos.z += altZ; }
+      }
+      k.walkPhase += dt * 11;
+      const sw = Math.sin(k.walkPhase) * 0.55;
+      k.mesh.userData.leftLeg.rotation.x = sw;
+      k.mesh.userData.rightLeg.rotation.x = -sw;
+      k.mesh.userData.headGroup.rotation.z = Math.sin(t * 9) * 0.14;
+    }
+
+    k.mesh.position.copy(k.pos);
+    if (dist < 1.18) triggerJumpscare(k);
+  }
+
+  // Proximity Terror Effects (Heartbeat + Red Vignette + Flashlight Flicker)
+  const terror = Math.max(0, Math.min(1, (14 - closestDist) / 12));
+  document.getElementById('dangerPulse').style.opacity = (terror * (0.55 + Math.sin(t * 9) * 0.25)).toFixed(2);
+  audio.playHeartbeat(terror);
+  const flickerCut = (terror > 0.45 && Math.random() < terror * 0.18) ? 0.15 : 1.0;
+  flashlight.intensity = state.flashlightOn ? (4.6 * flickerCut) : 0;
+
+  // 7. ENVIRONMENT ANIMATIONS (Flicker Lights, Rain, Lightning, Collectibles)
+  for (const fl of flickerLights) {
+    fl.light.intensity = fl.base * (Math.sin(t * 17 + fl.phase) > -0.78 ? 1 : 0.15);
+  }
+  if (rainSystem) {
+    const pos = rainSystem.geometry.attributes.position.array;
+    for (let i = 1; i < pos.length; i += 3) {
+      pos[i] -= dt * 15;
+      if (pos[i] < 0) pos[i] = 14;
+    }
+    rainSystem.geometry.attributes.position.needsUpdate = true;
+    if (lightningLight) {
+      if (Math.random() < 0.004) { lightningLight.intensity = 4.5; audio.playThunder(); }
+      else lightningLight.intensity *= 0.85;
+    }
+  }
+  if (drainEyes) {
+    drainEyes.visible = Math.sin(t * 3) > -0.8;
+  }
+
+  // Collectibles & Interact Prompt
+  nearestInteract = null;
+  for (const it of collectibles) {
+    if (it.collected) continue;
+    it.mesh.rotation.y += dt * 2.2;
+    it.mesh.position.y = 0.88 + Math.sin(t * 3.5 + it.x) * 0.1;
+    if (Math.hypot(player.pos.x - it.x, player.pos.z - it.z) < 2.2) {
+      nearestInteract = { kind: 'item', ref: it, text: `[E] PICK UP ${it.label.toUpperCase()}` };
+    }
+  }
+  if (exitZone && Math.hypot(player.pos.x - exitZone.x, player.pos.z - exitZone.z) < 2.6) {
+    nearestInteract = {
+      kind: 'exit', ref: exitZone,
+      text: state.exitUnlocked ? `[E] ESCAPE THROUGH ${exitZone.label.toUpperCase()}` : `LOCKED — COLLECT ${state.targetCount - state.collected} MORE`
+    };
+  }
+  const promptEl = document.getElementById('interactPrompt');
+  if (nearestInteract) {
+    promptEl.textContent = nearestInteract.text;
+    promptEl.style.display = 'block';
+  } else {
+    promptEl.style.display = 'none';
+  }
+
+  // Update HUD Bars
+  document.getElementById('staminaFill').style.width = state.stamina + '%';
+  document.getElementById('batteryFill').style.width = state.battery + '%';
+
+  renderer.render(scene, camera);
+}
+
+animate();
+</script>
+</body>
+</html>
